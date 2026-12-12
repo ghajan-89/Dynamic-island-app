@@ -29,7 +29,7 @@ jobs:
           # 2. Agar zip ke andar koi aur zip ho toh use bhi kholein
           find extracted_project -name "*.zip" -execdir unzip -q -o {} \;
           
-          # 3. Kitne bhi folder ke andar project ho, asli folder dhoondhein
+          # 3. Asli project folder dhoondhein
           PROJECT_DIR=$(find extracted_project -name "gradlew" -printf "%h\n" | head -n 1)
           if [ -z "$PROJECT_DIR" ]; then
             PROJECT_DIR=$(find extracted_project -name "settings.gradle*" -printf "%h\n" | head -n 1)
@@ -38,16 +38,23 @@ jobs:
           echo "Project mil gaya is folder me: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           
-          # 4. Purani local.properties hatayein (PC path error se bachne ke liye)
+          # 4. Purani local.properties hatayein
           rm -f local.properties
           
           # 5. APK Build karein
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+          # 6. Bani hui APK ko seedhe root ke final_apk folder me copy karein
+          mkdir -p "$GITHUB_WORKSPACE/final_apk"
+          find . -type f -name "*.apk" -exec cp {} "$GITHUB_WORKSPACE/final_apk/" \;
+          
+          echo "Generated APKs:"
+          ls -lh "$GITHUB_WORKSPACE/final_apk/"
+
       - name: Find and Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: Final-App.apk
-          path: extracted_project/**/build/outputs/apk/debug/*.apk
+          path: final_apk/*.apk
           archive: false
